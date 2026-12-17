@@ -4,8 +4,8 @@ const runButtons = [
   document.querySelector("#run-demo-secondary")
 ];
 const stages = [...document.querySelectorAll(".stage-card")];
-const deploymentTitle = document.querySelector("#deployment-title");
-const deploymentCopy = document.querySelector("#deployment-copy");
+const orderTitle = document.querySelector("#deployment-title");
+const orderCopy = document.querySelector("#deployment-copy");
 
 async function checkHealth() {
   try {
@@ -17,10 +17,10 @@ async function checkHealth() {
     }
 
     apiStatus.classList.add("online");
-    apiStatus.querySelector("span:last-child").textContent = "API healthy";
+    apiStatus.querySelector("span:last-child").textContent = "Kitchen online";
   } catch {
     apiStatus.classList.add("offline");
-    apiStatus.querySelector("span:last-child").textContent = "API offline";
+    apiStatus.querySelector("span:last-child").textContent = "Kitchen offline";
   }
 }
 
@@ -28,36 +28,29 @@ function wait(milliseconds) {
   return new Promise((resolve) => window.setTimeout(resolve, milliseconds));
 }
 
-async function runMigration() {
-  runButtons.forEach((button) => {
-    button.disabled = true;
-  });
-
-  document.querySelector("#workflow").scrollIntoView({ behavior: "smooth" });
-  deploymentTitle.textContent = "Workflow running";
-  deploymentCopy.textContent = "Migrating pipeline stages to GitHub Actions…";
-
-  stages.forEach((stage) => {
-    stage.classList.remove("running", "complete");
-    stage.querySelector(".stage-state").textContent = "Ready";
-  });
-
-  for (const stage of stages) {
-    stage.classList.add("running");
-    stage.querySelector(".stage-state").textContent = "Running";
-    await wait(520);
-    stage.classList.remove("running");
-    stage.classList.add("complete");
-    stage.querySelector(".stage-state").textContent = "Passed";
-  }
-
-  deploymentTitle.textContent = "Migration demo completed";
-  deploymentCopy.textContent = "All six GitHub Actions stages passed successfully.";
-
-  runButtons.forEach((button) => {
-    button.disabled = false;
-  });
+function setStage(stage, className, label) {
+  stage.classList.remove("running", "complete");
+  if (className) stage.classList.add(className);
+  stage.querySelector(".stage-state").textContent = label;
 }
 
-runButtons.forEach((button) => button.addEventListener("click", runMigration));
+async function runOrder() {
+  runButtons.forEach((button) => { button.disabled = true; });
+  document.querySelector("#workflow").scrollIntoView();
+  orderTitle.textContent = "Order in progress";
+  orderCopy.textContent = "The kitchen is working on your demo order.";
+  stages.forEach((stage) => setStage(stage, "", "Waiting"));
+
+  for (const stage of stages) {
+    setStage(stage, "running", "In progress");
+    await wait(520);
+    setStage(stage, "complete", "Done");
+  }
+
+  orderTitle.textContent = "Order served";
+  orderCopy.textContent = "All six steps are complete. Enjoy your meal!";
+  runButtons.forEach((button) => { button.disabled = false; });
+}
+
+runButtons.forEach((button) => button.addEventListener("click", runOrder));
 checkHealth();
