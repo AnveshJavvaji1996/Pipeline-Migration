@@ -10,23 +10,22 @@ app.use(express.static(path.join(__dirname, "public")));
 app.get("/health", (req, res) => {
   res.status(200).json({
     status: "UP",
-    service: "jenkins-github-migration-demo",
+    service: "saffron-courtyard-website",
     timestamp: new Date().toISOString()
   });
 });
 
-app.get("/api/migration", (req, res) => {
+app.get("/api/order", (req, res) => {
   res.json({
-    title: "Jenkins to GitHub Actions Migration",
-    owner: "DevOps Shack",
+    restaurant: "Saffron Courtyard",
     status: "Demo Ready",
-    stages: ["Source", "Test", "Build", "Security", "Container", "Deploy"]
+    stages: ["Order received", "Ingredients prepared", "Cooking", "Quality check", "Plating", "Served"]
   });
 });
 
 if (require.main === module) {
   app.listen(port, () => {
-    console.log(`DevOps Shack migration demo running on port ${port}`);
+    console.log(`Saffron Courtyard website running on port ${port}`);
   });
 }
 

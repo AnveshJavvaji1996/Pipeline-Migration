@@ -1,7 +1,7 @@
 {
-  "name": "jenkins-github-migration-demo",
+  "name": "saffron-courtyard-website",
   "version": "1.0.0",
-  "description": "DevOps Shack demo application for migrating a Jenkins pipeline to GitHub Actions",
+  "description": "Demo restaurant website for Saffron Courtyard",
   "main": "server.js",
   "scripts": {
     "start": "node server.js",

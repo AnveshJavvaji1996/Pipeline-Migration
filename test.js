@@ -18,15 +18,23 @@ async function runTests() {
     const pageResponse = await fetch(baseUrl);
     const page = await pageResponse.text();
 
-    if (!pageResponse.ok || !page.includes("DevOps Shack")) {
+    if (!pageResponse.ok || !page.includes("Saffron Courtyard")) {
       throw new Error("UI route test failed");
     }
 
-    const migrationResponse = await fetch(`${baseUrl}/api/migration`);
-    const migration = await migrationResponse.json();
+    for (const file of ["/styles.css", "/app.js"]) {
+      const assetResponse = await fetch(`${baseUrl}${file}`);
+      await assetResponse.text();
+      if (!assetResponse.ok) {
+        throw new Error(`Static file test failed: ${file}`);
+      }
+    }
 
-    if (!migrationResponse.ok || migration.stages.length !== 6) {
-      throw new Error("Migration API test failed");
+    const orderResponse = await fetch(`${baseUrl}/api/order`);
+    const order = await orderResponse.json();
+
+    if (!orderResponse.ok || order.stages.length !== 6) {
+      throw new Error("Order API test failed");
     }
 
     console.log("All tests passed");
