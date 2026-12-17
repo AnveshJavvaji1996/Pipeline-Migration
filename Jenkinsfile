@@ -1,37 +1,32 @@
 pipeline {
-
     agent any
 
-    tools {
-      nodejs 'nodejs22'
-    }  
-  
-    environment {
-        AWS_REGION     = 'ap-south-1'
-        ECR_REPOSITORY = 'jenkins-migration-demo'
-        IMAGE_TAG      = "${BUILD_NUMBER}"
-        APP_PORT       = '8081'
-    }
+environment {
+    AWS_REGION = 'us-east-1' 
+    ECR_REPOSITORY = 'pipeline-migration'
+    IMAGE_TAG = "${BUILD_NUMBER}"
+    APP_PORT = '8081'
+}
 
+tools{
+    nodejs 'nodejs22'
+    
+}
     stages {
-
-        stage('Checkout') {
+        stage('Git checkout') {
             steps {
-                checkout scm
+                git branch: 'main', url: 'https://github.com/AnveshJavvaji1996/Pipeline-Migration.git'
             }
         }
-
-        stage('Test') {
+        stage('Unit Test') {
             steps {
                 sh '''
-                    echo "Running application tests..."
-                    npm install
-                    npm test
+                npm install
+                npm test
                 '''
             }
         }
-
-        stage('Configure AWS') {
+         stage('Configure AWS') {
             steps {
 
                 script {
@@ -59,8 +54,7 @@ pipeline {
                 '''
             }
         }
-
-        stage('Build Docker Image') {
+            stage('Build Docker Image') {
             steps {
 
                 sh '''
@@ -75,8 +69,7 @@ pipeline {
                 '''
             }
         }
-
-        stage('Login to ECR') {
+ stage('Login to ECR') {
             steps {
 
                 sh '''
@@ -117,7 +110,7 @@ pipeline {
             }
         }
 
-        stage('Deploy') {
+        stage('Deploy to EC2') {
             steps {
 
                 sh '''
@@ -167,6 +160,26 @@ pipeline {
                 '''
             }
         }
+        
+stage('Push Changes to GitHub') {
+    steps {
+        withCredentials([usernamePassword(credentialsId: 'github-creds',
+                usernameVariable: 'GIT_USER', passwordVariable: 'GIT_TOKEN')]) {
+            sh '''
+                git add Jenkinsfile   # list the files your pipeline changes
+                if ! git diff --cached --quiet; then
+                    git -c user.name=Jenkins -c user.email=jenkins@example.com \
+                        commit -m "Update from Jenkins build ${BUILD_NUMBER}"
+                    git -c credential.helper='!f() { echo username=$GIT_USER; echo password=$GIT_TOKEN; }; f' \
+                        push origin HEAD:main
+                else
+                    echo "No changes to commit."
+                fi
+            '''
+        }
+    }
+}
+
     }
 
     post {
