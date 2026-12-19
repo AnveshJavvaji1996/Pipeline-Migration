@@ -10,8 +10,8 @@ permissions:
   id-token: write   # To get OIDC JWT token from GitHub for AWS access
   contents: write   # To push the deployed-version.txt file to the repo
 env:
-  AWS_REGION: ap-south-1
-  ECR_REPOSITORY: shopkart-api
+  AWS_REGION: us-east-1
+  ECR_REPOSITORY: pipeline-migration
   AWS_ROLE_ARN: arn:aws:iam::934240165761:role/Pipeline-Migration
 
 jobs:
@@ -85,9 +85,7 @@ jobs:
             --parameters commands="[
               \"aws ecr get-login-password --region $AWS_REGION | docker login --username AWS --password-stdin $REGISTRY\",
               \"docker pull $IMAGE\",
-              \"docker stop shopkart || true\",
-              \"docker rm shopkart || true\",
-              \"docker run -d --name shopkart -p 80:3000 --restart unless-stopped $IMAGE\"
+              \"docker run -d --name pipeline_migration -p 3000:8080 --restart unless-stopped $IMAGE\"
             ]" \
             --query "Command.CommandId" --output text)
 
