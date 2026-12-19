@@ -1,0 +1,2 @@
+image: 934240165761.dkr.ecr.us-east-1.amazonaws.com/pipeline-migration:5292c7b16238da5a2bf3392036d1b175e3dc16ab
+deployed_at: 2026-12-19T13:15:04Z
