@@ -12,7 +12,7 @@ permissions:
 env:
   AWS_REGION: us-east-1
   ECR_REPOSITORY: pipeline-migration
-  AWS_ROLE_ARN: arn:aws:iam::934240165761:role/Pipeline-Migration
+  
 
 jobs:
   # ---------- Stage 1 & 2: Checkout + Unit Test ----------
