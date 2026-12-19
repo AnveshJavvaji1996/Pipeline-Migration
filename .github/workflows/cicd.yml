@@ -1,18 +1,17 @@
-
 name: Pipeline migration from Jenkins to GitHub Actions
 
 on:
   push:
     branches: [main]
 
-# The permissions below are must to issue an OIDC token 
+# The permissions below are required to issue an OIDC token
 permissions:
   id-token: write   # To get OIDC JWT token from GitHub for AWS access
   contents: write   # To push the deployed-version.txt file to the repo
+
 env:
   AWS_REGION: us-east-1
   ECR_REPOSITORY: pipeline-migration
-  
 
 jobs:
   # ---------- Stage 1 & 2: Checkout + Unit Test ----------
@@ -42,6 +41,18 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Debug OIDC claims
+        run: |
+          TOKEN=$(curl -s -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
+            "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=sts.amazonaws.com" | jq -r .value)
+          python3 - "$TOKEN" <<'EOF'
+          import sys, json, base64
+          p = sys.argv[1].split(".")[1]
+          p += "=" * (-len(p) % 4)
+          c = json.loads(base64.urlsafe_b64decode(p))
+          print(json.dumps({k: c.get(k) for k in ["sub", "aud", "iss", "repository", "ref"]}, indent=2))
+          EOF
+
       - name: AWS access (OIDC)
         uses: aws-actions/configure-aws-credentials@v4
         with:
@@ -59,9 +70,9 @@ jobs:
           TAG: ${{ github.sha }}
         run: |
           IMAGE=$REGISTRY/$ECR_REPOSITORY:$TAG
-          docker build -t $IMAGE .
-          docker push $IMAGE
-          echo "image=$IMAGE" >> $GITHUB_OUTPUT
+          docker build -t "$IMAGE" .
+          docker push "$IMAGE"
+          echo "image=$IMAGE" >> "$GITHUB_OUTPUT"
 
   # ---------- Stage 6, 7: Pull from ECR + Deploy on EC2 ----------
   deploy:
@@ -85,6 +96,7 @@ jobs:
             --parameters commands="[
               \"aws ecr get-login-password --region $AWS_REGION | docker login --username AWS --password-stdin $REGISTRY\",
               \"docker pull $IMAGE\",
+              \"docker rm -f pipeline_migration || true\",
               \"docker run -d --name pipeline_migration -p 3000:8080 --restart unless-stopped $IMAGE\"
             ]" \
             --query "Command.CommandId" --output text)
@@ -102,7 +114,7 @@ jobs:
         run: |
           sleep 15
           for i in 1 2 3 4 5; do
-            STATUS=$(curl -s -o /dev/null -w "%{http_code}" http://${{ vars.EC2_PUBLIC_IP }}/health)
+            STATUS=$(curl -s -o /dev/null -w "%{http_code}" http://${{ vars.EC2_PUBLIC_IP }}:3000/health)
             echo "Attempt $i: HTTP $STATUS"
             if [ "$STATUS" = "200" ]; then
               echo "Smoke test passed"
@@ -113,7 +125,7 @@ jobs:
           echo "Smoke test failed"
           exit 1
 
-  # ---------- Stage 9: Repo lo deployment info update ----------
+  # ---------- Stage 9: Repo update with deployment info ----------
   update-repo:
     needs: [build-and-push, smoke-test]
     runs-on: ubuntu-latest
