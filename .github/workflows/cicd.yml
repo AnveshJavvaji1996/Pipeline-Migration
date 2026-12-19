@@ -12,6 +12,7 @@ permissions:
 env:
   AWS_REGION: us-east-1
   ECR_REPOSITORY: pipeline-migration
+  AWS_ROLE_ARN: arn:aws:iam::934240165761:role/Pipeline-Migration
 
 jobs:
   # ---------- Stage 1 & 2: Checkout + Unit Test ----------
@@ -56,7 +57,7 @@ jobs:
       - name: AWS access (OIDC)
         uses: aws-actions/configure-aws-credentials@v4
         with:
-          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
+          role-to-assume: ${{ env.AWS_ROLE_ARN }}
           aws-region: ${{ env.AWS_REGION }}
 
       - name: Login to ECR
